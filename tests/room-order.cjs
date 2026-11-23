@@ -1,0 +1,12 @@
+const fs=require('node:fs');
+const vm=require('node:vm');
+const assert=require('node:assert/strict');
+const html=fs.readFileSync(require('node:path').join(__dirname,'../index.html'),'utf8');
+const rooms={'가':'201호(4인)','나':'201호(2인)','다':'202호','라':'210호','마':'209호','바':'','사':'301호','아':'99호','자':'  '};
+const ctx=vm.createContext({getResidentRoom:n=>rooms[n]});
+vm.runInContext(html.slice(html.indexOf('function compareResidentsByRoom('),html.indexOf('function getResidentFloor(')),ctx);
+const sorted=Object.keys(rooms).reverse().sort(ctx.compareResidentsByRoom);
+assert.deepEqual(sorted,['아','가','나','다','마','라','사','바','자']);
+assert.ok(html.includes('Object.keys(resMap).sort(compareResidentsByRoom)'));
+assert.ok(html.includes('Object.entries(resMap).sort(([a],[b])=>compareResidentsByRoom(a,b))'));
+console.log('PASS: numeric rooms, same-room names, occupancy ignored, missing rooms last; both render paths');

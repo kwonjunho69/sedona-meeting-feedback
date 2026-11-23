@@ -7,7 +7,7 @@
 // 새로 받아오게 되어 "PC는 되는데 휴대폰만 옛 화면" 같은 문제를 막아준다.
 (function(){
   try {
-    var APP_VERSION = 'v2026-11-01-2';
+    var APP_VERSION = 'v2026-11-23-1';
     if (sessionStorage.getItem('sd_app_version') !== APP_VERSION) {
       sessionStorage.setItem('sd_app_version', APP_VERSION);
       location.replace(location.pathname + '?v=' + APP_VERSION + '&t=' + Date.now());
@@ -2334,6 +2334,18 @@ function getResidentRoom(name){
   const r=findResByName(name);
   return r?resRoom(r):'';
 }
+function compareResidentsByRoom(a,b){
+  const roomA=String(getResidentRoom(a)||'').trim();
+  const roomB=String(getResidentRoom(b)||'').trim();
+  // 호실 미등록은 마지막. 인원수 등 괄호 설명은 정렬에 사용하지 않는다.
+  if(!roomA || !roomB){
+    if(roomA) return -1;
+    if(roomB) return 1;
+  }
+  const keyA=roomA.split(/[（(]/)[0].replace(/호\s*$/,'').trim();
+  const keyB=roomB.split(/[（(]/)[0].replace(/호\s*$/,'').trim();
+  return keyA.localeCompare(keyB,'ko',{numeric:true}) || a.localeCompare(b,'ko');
+}
 function getResidentFloor(name){
   // 1) 어르신 명단의 호실 데이터 사용
   const rm=getResidentRoom(name);
@@ -2416,7 +2428,7 @@ function renderTeam(team) {
     const flTotal=flEntries.length, flDone=flEntries.filter(e=>e.done).length, flPend=flTotal-flDone;
     const floorLabel=fl==='?'?'호실 미지정':fl+'층';
 
-    const resHtml=Object.entries(resMap).map(([res,eList])=>{
+    const resHtml=Object.entries(resMap).sort(([a],[b])=>compareResidentsByRoom(a,b)).map(([res,eList])=>{
       // 항목별 done 기준으로 미처리 건수 집계
       const totalFbCnt=eList.reduce((a,e)=>a+(e.fbs||[]).length,0);
       const doneFbCnt=eList.reduce((a,e)=>a+(e.fbs||[]).filter(f=>getFbDone(e.meeting,f.id)).length,0);
@@ -2674,7 +2686,7 @@ function renderResview() {
       resMap[res].push({ meeting: m, fbs: m.feedbacks.filter(f=>f.resident===res) });
     });
   });
-  const allRes = Object.keys(resMap).sort();
+  const allRes = Object.keys(resMap).sort(compareResidentsByRoom);
   const has = allRes.length > 0;
   document.getElementById('resviewEmpty').style.display = has ? 'none' : 'block';
   document.getElementById('resviewContent').style.display = has ? 'block' : 'none';
